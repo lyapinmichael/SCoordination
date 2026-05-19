@@ -24,6 +24,8 @@ open class AppCoordinator<RootFlowType: RootFlow>: BaseCoordinator {
         SharedStore.get(String(describing: RootFlowType.self))
     }
     
+    public private(set) var currentRootFlow: RootFlowType?
+    
     public let window: UIWindow?
     
     // MARK: Init
@@ -91,6 +93,7 @@ open class AppCoordinator<RootFlowType: RootFlow>: BaseCoordinator {
         UIView.transition(with: window, duration: transitionDuration, options: options) {
             self.window?.rootViewController = newRootViewController
         }
+        self.currentRootFlow = rootFlow
     }
     
     @available(*, deprecated, renamed: "startRootFlow", message: "will be deleted in future versions")
