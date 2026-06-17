@@ -67,6 +67,14 @@ open class BaseCoordinator: Coordinating, DetachedTransitionHandling {
         return
     }
     
+    open func didAddChild() {
+        return
+    }
+    
+    open func didRemoveChild() {
+        return
+    }
+    
     // --- Final ---
     
     public final func addChild(_ childCoordinator: some Coordinating, shouldStartImmediately: Bool = true) {
@@ -74,10 +82,6 @@ open class BaseCoordinator: Coordinating, DetachedTransitionHandling {
         childCoordinators.append(childCoordinator)
         if shouldStartImmediately { childCoordinator.start() }
         didAddChild()
-    }
-    
-    func didAddChild() {
-        return
     }
     
     public final func removeChild(_ childCoordinator: some Coordinating) {
@@ -90,13 +94,10 @@ open class BaseCoordinator: Coordinating, DetachedTransitionHandling {
         }
     }
     
-    func didRemoveChild() {
-        return
-    }
-    
     public func stop() {
         dependencyContainer.clearDependencies()
         parentCoordinator?.removeChild(self)
+        childCoordinators.forEach { $0.stop() }
         childCoordinators = []
     }
 }

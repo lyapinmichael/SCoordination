@@ -53,11 +53,11 @@ open class TabsCoordinator: BaseCoordinator, ViewControlling {
         rootViewController.viewControllers = viewControllers
     }
     
-    override func didAddChild() {
+    override open func didAddChild() {
         referenceCounter++
     }
     
-    override func didRemoveChild() {
+    override open func didRemoveChild() {
         referenceCounter--
     }
 
