@@ -85,14 +85,24 @@ open class AppCoordinator<RootFlowType: RootFlow>: BaseCoordinator {
         }
         let newRootCoordinator = prepareCoordinator(for: rootFlow)
         addChild(newRootCoordinator)
-        let newRootViewController = newRootCoordinator.rootViewController
         guard let window else {
             assertionFailure("should have passed a window for proper app coordination")
             return
         }
+        
+        let newRootViewController = newRootCoordinator.rootViewController
+        newRootViewController.loadViewIfNeeded()
+        newRootViewController.view.frame = window.bounds
+        newRootViewController.view.setNeedsLayout()
+        newRootViewController.view.layoutIfNeeded()
+    
         UIView.transition(with: window, duration: transitionDuration, options: options) {
-            self.window?.rootViewController = newRootViewController
+            UIView.performWithoutAnimation {
+                window.rootViewController = newRootViewController
+                window.layoutIfNeeded()
+            }
         }
+        
         self.currentRootFlow = rootFlow
     }
     
