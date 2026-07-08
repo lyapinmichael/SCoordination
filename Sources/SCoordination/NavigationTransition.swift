@@ -45,12 +45,13 @@ public struct NavigationTransition {
     ///     - animated: Indicates if this transition should be animated.
     ///     - completion: A completion handler that will be executed after this
     ///     transition if performed.
-    public static func present(_ viewController: UIViewController, presentationStyle: UIModalPresentationStyle? = nil, animated: Bool = true, completion: @escaping () -> Void = {}) -> NavigationTransition {
+    public static func present(_ viewController: UIViewController, presentationStyle: UIModalPresentationStyle? = nil, animated: Bool = true, transitioningDelegate: UIViewControllerTransitioningDelegate? = nil, completion: @escaping () -> Void = {}) -> NavigationTransition {
         NavigationTransition(
             animated: animated,
             navigationType: .modal(
                 viewController,
                 presentationStyle: presentationStyle ?? viewController.modalPresentationStyle,
+                transitioningDelegate: transitioningDelegate,
                 completion: completion
             )
         )
@@ -114,8 +115,9 @@ public struct NavigationTransition {
     ///     A navigation controller that should perform this transition.
     public func perform(on navigationController: UINavigationController) {
         switch navigationType {
-        case .modal(let nextViewController, let presentationStyle, let completion):
+        case .modal(let nextViewController, let presentationStyle, let transitioningDelegate, let completion):
             nextViewController.modalPresentationStyle = presentationStyle
+            nextViewController.transitioningDelegate = transitioningDelegate
             navigationController
                 .topmostViewContoller
                 .present(
