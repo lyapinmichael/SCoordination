@@ -7,6 +7,14 @@
 
 import UIKit
 
+/// A base `UINavigationControllerDelegate` that hides the navigation bar for
+/// view controllers that opt in via `shouldHideNavigationBar`, reports
+/// reaching of a root `PlaceholderViewController`, and releases payloads
+/// retained for view controllers that left the navigation stack.
+///
+/// - Note: payload release on `didShow` requires this class or a subclass to
+/// stay installed as the delegate; with any other delegate, retained payloads
+/// are released only when the navigation controller is deallocated.
 open class NavBarHandlingNavigationDelegate: NSObject, UINavigationControllerDelegate{
     
     var onDidReachPlaceholderViewController: (() -> Void)?
@@ -21,6 +29,7 @@ open class NavBarHandlingNavigationDelegate: NSObject, UINavigationControllerDel
         }
     
     open func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
+        navigationController.sweepRetainedPayloads()
         if navigationController.viewControllers.count == 1 &&
             viewController is PlaceholderViewController {
             onDidReachPlaceholderViewController?()
