@@ -8,7 +8,7 @@
 import UIKit
 
 public enum NavigationType {
-    case modal(UIViewController, presentationStyle: UIModalPresentationStyle, completion: (() -> Void)?)
+    case modal(UIViewController, presentationStyle: UIModalPresentationStyle, transitioningDelegate: UIViewControllerTransitioningDelegate?, completion: (() -> Void)?)
     case push(UIViewController)
     case set([UIViewController])
 }

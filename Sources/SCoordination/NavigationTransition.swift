@@ -10,13 +10,22 @@ import UIKit
 public struct NavigationTransition {
     private let animated: Bool
     private let navigationType: NavigationType
+    private let retainedPayloads: [AnyObject]
+    private let retainedPayloadsFor: UIViewController?
     
     /// Initializer of `NavigationTransition` is private as either
-    /// `push(_:animated:)` or `present(_:animated:)` should be used instead to
+    /// `push(_:retaining:animated:)` or `present(_:animated:)` should be used instead to
     ///  instantiate a certain transition
-    private init(animated: Bool, navigationType: NavigationType) {
+    private init(
+        animated: Bool,
+        navigationType: NavigationType,
+        retainedPayloads: [AnyObject] = [],
+        retainedPayloadsFor: UIViewController? = nil
+    ) {
         self.animated = animated
         self.navigationType = navigationType
+        self.retainedPayloads = retainedPayloads
+        self.retainedPayloadsFor = retainedPayloadsFor
     }
     
     // MARK: Static methods:
@@ -28,11 +37,16 @@ public struct NavigationTransition {
     /// - Parameters:
     ///     - viewController: A view controller that should be pushed to when
     ///     performing this transition.
+    ///     - payloads: Objects to retain for as long as `viewController`
+    ///     remains in the navigation stack this transition is performed on.
+    ///     Empty by default.
     ///     - animated: Indicates if this transition should be animated. Default value is `true`.
-    public static func push(_ viewController: UIViewController, animated: Bool = true) -> NavigationTransition {
+    public static func push(_ viewController: UIViewController, retaining payloads: [AnyObject] = [], animated: Bool = true) -> NavigationTransition {
         NavigationTransition(
             animated: animated,
-            navigationType: .push(viewController)
+            navigationType: .push(viewController),
+            retainedPayloads: payloads,
+            retainedPayloadsFor: viewController
         )
     }
     
@@ -45,12 +59,13 @@ public struct NavigationTransition {
     ///     - animated: Indicates if this transition should be animated.
     ///     - completion: A completion handler that will be executed after this
     ///     transition if performed.
-    public static func present(_ viewController: UIViewController, presentationStyle: UIModalPresentationStyle? = nil, animated: Bool = true, completion: @escaping () -> Void = {}) -> NavigationTransition {
+    public static func present(_ viewController: UIViewController, presentationStyle: UIModalPresentationStyle? = nil, animated: Bool = true, transitioningDelegate: UIViewControllerTransitioningDelegate? = nil, completion: @escaping () -> Void = {}) -> NavigationTransition {
         NavigationTransition(
             animated: animated,
             navigationType: .modal(
                 viewController,
                 presentationStyle: presentationStyle ?? viewController.modalPresentationStyle,
+                transitioningDelegate: transitioningDelegate,
                 completion: completion
             )
         )
@@ -90,8 +105,12 @@ public struct NavigationTransition {
     ///     - canPopFromRoot: a special flag, which if set to `true` adds `PlaceholderViewController`
     ///     as a root of new navigation stack, so the root view controller it has a back button and can pop to
     ///     a translucent placeholder view, which then tells coordinator to stop.
+    ///     - payloads: Objects to retain for as long as the first of `viewControllers`
+    ///     remains in the navigation stack this transition is performed on.
+    ///     Empty by default.
     public static func setViewControllers(
         _ viewControllers: [UIViewController],
+        retaining payloads: [AnyObject] = [],
         animated: Bool = false,
         canPopFromRoot: Bool = false,
         rootBackButtonParameters: BackButtonParameters = .systemDefault
@@ -102,7 +121,9 @@ public struct NavigationTransition {
                 canPopFromRoot
                 ? [PlaceholderViewController(rootBackButtonParameters: rootBackButtonParameters)] + viewControllers
                 : viewControllers
-            )
+            ),
+            retainedPayloads: payloads,
+            retainedPayloadsFor: viewControllers.first
         )
     }
     
@@ -113,9 +134,13 @@ public struct NavigationTransition {
     /// - Parameter navigationController:
     ///     A navigation controller that should perform this transition.
     public func perform(on navigationController: UINavigationController) {
+        if let payloadScope = retainedPayloadsFor {
+            navigationController.retain(retainedPayloads, for: payloadScope)
+        }
         switch navigationType {
-        case .modal(let nextViewController, let presentationStyle, let completion):
+        case .modal(let nextViewController, let presentationStyle, let transitioningDelegate, let completion):
             nextViewController.modalPresentationStyle = presentationStyle
+            nextViewController.transitioningDelegate = transitioningDelegate
             navigationController
                 .topmostViewContoller
                 .present(

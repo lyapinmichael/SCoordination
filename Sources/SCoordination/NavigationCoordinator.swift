@@ -88,6 +88,8 @@ open class NavigationCoordinator<DestinationType: Destination>: BaseCoordinator,
         switch onStop {
         case .shouldClearViewHeirarchy:
             rootViewController.viewControllers.removeAll()
+            // An empty stack makes the sweep release payloads of the whole cleared hierarchy.
+            rootViewController.sweepRetainedPayloads()
         case .shouldPopLastViewController(let animated):
             rootViewController.presentedViewController?.dismiss(animated: animated)
             rootViewController.popViewController(animated: animated)
