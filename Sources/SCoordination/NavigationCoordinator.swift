@@ -20,6 +20,12 @@ open class NavigationCoordinator<DestinationType: Destination>: BaseCoordinator,
     
     private var onStop: NavigationCompletion = .shouldClearViewHeirarchy
     private let navigationDelegate: UINavigationControllerDelegate
+    
+    /// The delegate that was installed on the root view controller before this
+    /// coordinator took it over. Restored on deallocation, so that navigation
+    /// bar management outlives coordinators that once replaced the installed
+    /// delegate.
+    private weak var previousNavigationDelegate: UINavigationControllerDelegate?
     private var didCallToStop: Bool = false
     
     // MARK: Init
@@ -46,6 +52,7 @@ open class NavigationCoordinator<DestinationType: Destination>: BaseCoordinator,
         onStop: NavigationCompletion = .doNothing
     ) {
         self.rootViewController = rootViewController ?? UINavigationController()
+        self.previousNavigationDelegate = self.rootViewController.delegate
         self.navigationDelegate = navigationDelegate
         self.rootViewController.delegate = self.navigationDelegate
         self.onStop = onStop
@@ -53,6 +60,12 @@ open class NavigationCoordinator<DestinationType: Destination>: BaseCoordinator,
         (navigationDelegate as? NavBarHandlingNavigationDelegate)?.onDidReachPlaceholderViewController = { [weak self] in
             guard let self else { return }
             self.shouldStop()
+        }
+    }
+    
+    deinit {
+        if rootViewController.delegate !== previousNavigationDelegate {
+            rootViewController.delegate = previousNavigationDelegate
         }
     }
     
